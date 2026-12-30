@@ -4,10 +4,13 @@
 -- 会话
 CREATE TABLE IF NOT EXISTS sessions (
     id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL DEFAULT '新对话',
     started_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     ended_at    TIMESTAMPTZ,
     summary     TEXT
 );
+-- 旧库补列（已建过表的环境）
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '新对话';
 
 -- L0 原始消息（append-only，抽取原料；extracted 标记是否已处理）
 CREATE TABLE IF NOT EXISTS messages (

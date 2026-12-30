@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大肥鱼助手 · Pixel Chat</title>
+  <link rel="stylesheet" href="/static/css/pixel.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- 侧边栏：会话管理 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-avatar" aria-hidden="true">
+          <div class="pixel-fish"></div>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">大肥鱼助手</div>
+          <div class="brand-sub">PIXEL CHAT v1</div>
+        </div>
+        <button class="icon-btn" id="btn-sidebar-toggle" title="收起侧栏">☰</button>
+      </div>
+
+      <button class="new-chat-btn" id="btn-new-chat">
+        <span class="plus">＋</span> 开启新对话
+      </button>
+
+      <div class="session-list-wrap">
+        <div class="session-list-label">最近会话</div>
+        <ul class="session-list" id="session-list"></ul>
+        <div class="session-empty" id="session-empty">暂无会话，点上方按钮开始</div>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="pixel-badge">浅色像素风</div>
+        <div class="foot-tip">蓝 · 白 · 粉</div>
+      </div>
+    </aside>
+
+    <!-- 主区域 -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn only-mobile" id="btn-open-sidebar" title="打开侧栏">☰</button>
+          <h1 class="chat-title" id="chat-title">新对话</h1>
+          <span class="session-pill" id="session-pill">未开始</span>
+        </div>
+        <div class="topbar-right">
+          <button class="ghost-btn" id="btn-rename" title="重命名会话">重命名</button>
+          <button class="ghost-btn danger" id="btn-delete" title="删除会话">删除</button>
+        </div>
+      </header>
+
+      <section class="chat-scroll" id="chat-scroll">
+        <!-- 空状态 -->
+        <div class="empty-state" id="empty-state">
+          <div class="empty-mascot">
+            <div class="pixel-fish large"></div>
+          </div>
+          <h2>今天想聊点什么？</h2>
+          <p>我是有点傲娇的大肥鱼，可以查天气、记笔记、读文档。</p>
+          <div class="suggestions" id="suggestions">
+            <button class="chip" data-text="今天上海天气怎么样？">查一下天气</button>
+            <button class="chip" data-text="现在几点了？">现在几点</button>
+            <button class="chip" data-text="帮我记一条笔记：明天下午三点开会">记一条笔记</button>
+            <button class="chip" data-text="列出工作区里有哪些文件">看看工作区</button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <footer class="composer">
+        <div class="composer-box">
+          <textarea
+            id="input"
+            rows="1"
+            placeholder="和大肥鱼说点什么…（Enter 发送，Shift+Enter 换行）"
+            maxlength="2000"
+          ></textarea>
+          <button class="send-btn" id="btn-send" title="发送">
+            <span class="send-icon">▶</span>
+          </button>
+        </div>
+        <div class="composer-meta">
+          <span id="char-count">0 / 2000</span>
+          <span class="meta-right">Pixelium · DeepSeek 风格会话</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 重命名弹窗 -->
+  <div class="modal-mask" id="modal-rename" hidden>
+    <div class="modal">
+      <div class="modal-title">重命名会话</div>
+      <input type="text" id="rename-input" maxlength="80" placeholder="输入新标题" />
+      <div class="modal-actions">
+        <button class="ghost-btn" id="rename-cancel">取消</button>
+        <button class="primary-btn" id="rename-ok">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认删除 -->
+  <div class="modal-mask" id="modal-delete" hidden>
+    <div class="modal">
+      <div class="modal-title">删除会话？</div>
+      <p class="modal-desc">删除后不可恢复，相关消息也会一并移除。</p>
+      <div class="modal-actions">
+        <button class="ghost-btn" id="delete-cancel">取消</button>
+        <button class="primary-btn danger" id="delete-ok">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
