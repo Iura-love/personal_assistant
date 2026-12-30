@@ -15,7 +15,7 @@ import json
 import sys
 import uuid
 from pathlib import Path
-from typing import Any, AsyncIterator, Optional
+from typing import Any, Iterator, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -232,7 +232,7 @@ def chat(body: ChatRequest):
 
     history = _chat_histories.setdefault(session_id, [])
 
-    def event_stream() -> AsyncIterator[str]:
+    def event_stream() -> Iterator[str]:
         reply_parts: list[str] = []
         tool_events: list[dict] = []
         try:
