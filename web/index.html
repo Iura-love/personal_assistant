@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>大肥鱼助手 · Pixel Chat</title>
-  <link rel="stylesheet" href="/static/css/pixel.css" />
+  <title>大肥鱼助手 · Chat</title>
+  <link rel="stylesheet" href="/static/css/pixel.css?v=4" />
 </head>
 <body>
   <div id="app" class="app">
@@ -12,16 +12,16 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-avatar" aria-hidden="true">
-          <div class="pixel-fish"></div>
+          <img src="/static/static/aila-128.jpg" alt="" />
         </div>
         <div class="brand-text">
           <div class="brand-title">大肥鱼助手</div>
-          <div class="brand-sub">PIXEL CHAT v1</div>
+          <div class="brand-sub">FISH CHAT</div>
         </div>
-        <button class="icon-btn" id="btn-sidebar-toggle" title="收起侧栏">☰</button>
+        <button class="icon-btn" id="btn-collapse" data-tip="收起侧栏">«</button>
       </div>
 
-      <button class="new-chat-btn" id="btn-new-chat">
+      <button class="new-chat-btn shimmer" id="btn-new-chat">
         <span class="plus">＋</span> 开启新对话
       </button>
 
@@ -32,39 +32,35 @@
       </div>
 
       <div class="sidebar-foot">
-        <div class="pixel-badge">浅色像素风</div>
+        <div class="pixel-badge">浅色简约风</div>
         <div class="foot-tip">蓝 · 白 · 粉</div>
       </div>
     </aside>
 
     <!-- 主区域 -->
     <main class="main">
-      <header class="topbar">
+      <!-- 侧栏收起时的展开按钮 -->
+      <button class="icon-btn sidebar-fab" id="btn-sidebar-fab" data-tip="展开侧栏">☰</button>
+      <header class="topbar" id="topbar">
         <div class="topbar-left">
-          <button class="icon-btn only-mobile" id="btn-open-sidebar" title="打开侧栏">☰</button>
+          <button class="icon-btn" id="btn-sidebar-toggle" data-tip="收起侧栏">☰</button>
           <h1 class="chat-title" id="chat-title">新对话</h1>
           <span class="session-pill" id="session-pill">未开始</span>
         </div>
         <div class="topbar-right">
-          <button class="ghost-btn" id="btn-rename" title="重命名会话">重命名</button>
-          <button class="ghost-btn danger" id="btn-delete" title="删除会话">删除</button>
+          <button class="ghost-btn" id="btn-rename" data-tip="重命名会话">重命名</button>
+          <button class="ghost-btn danger" id="btn-delete" data-tip="删除当前会话">删除</button>
         </div>
       </header>
 
       <section class="chat-scroll" id="chat-scroll">
-        <!-- 空状态 -->
+        <!-- 空状态：DeepSeek 式欢迎区 -->
         <div class="empty-state" id="empty-state">
-          <div class="empty-mascot">
-            <div class="pixel-fish large"></div>
+          <div class="hero-greet">
+            <img class="hero-fish" src="/static/static/aila-256.jpg" alt="" />
+            <h2>欢迎回来，随时开始吧</h2>
           </div>
-          <h2>今天想聊点什么？</h2>
-          <p>我是有点傲娇的大肥鱼，可以查天气、记笔记、读文档。</p>
-          <div class="suggestions" id="suggestions">
-            <button class="chip" data-text="今天上海天气怎么样？">查一下天气</button>
-            <button class="chip" data-text="现在几点了？">现在几点</button>
-            <button class="chip" data-text="帮我记一条笔记：明天下午三点开会">记一条笔记</button>
-            <button class="chip" data-text="列出工作区里有哪些文件">看看工作区</button>
-          </div>
+          <div class="hero-input-slot"></div>
         </div>
 
         <div class="messages" id="messages"></div>
@@ -75,16 +71,19 @@
           <textarea
             id="input"
             rows="1"
-            placeholder="和大肥鱼说点什么…（Enter 发送，Shift+Enter 换行）"
+            placeholder="给大肥鱼发送消息…（Enter 发送，Shift+Enter 换行）"
             maxlength="2000"
           ></textarea>
-          <button class="send-btn" id="btn-send" title="发送">
-            <span class="send-icon">▶</span>
+          <button class="send-btn" id="btn-send" data-tip="发送消息">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19V5" />
+              <path d="M5 12l7-7 7 7" />
+            </svg>
           </button>
         </div>
         <div class="composer-meta">
           <span id="char-count">0 / 2000</span>
-          <span class="meta-right">Pixelium · DeepSeek 风格会话</span>
+          <span class="meta-right">Floating UI · MagicUI · Anime.js</span>
         </div>
       </footer>
     </main>
@@ -97,7 +96,7 @@
       <input type="text" id="rename-input" maxlength="80" placeholder="输入新标题" />
       <div class="modal-actions">
         <button class="ghost-btn" id="rename-cancel">取消</button>
-        <button class="primary-btn" id="rename-ok">确定</button>
+        <button class="primary-btn shimmer" id="rename-ok">确定</button>
       </div>
     </div>
   </div>
@@ -117,6 +116,6 @@
   <!-- Toast -->
   <div class="toast" id="toast" hidden></div>
 
-  <script src="/static/js/app.js"></script>
+  <script type="module" src="/static/js/app.js?v=4"></script>
 </body>
 </html>
