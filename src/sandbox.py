@@ -13,16 +13,27 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from config import (
+    ALLOWED_EXE,
+    FILE_PERMISSIONS,
+    LOG_DIR_NAME,
+    MAX_CONTENT,
+    MAX_OUTPUT,
+    MAX_READ,
+    RUN_CMD_TIMEOUT,
+    WORKSPACE_DIR_NAME,
+)
+
 # ==================== 边界定义 ====================
 
 ROOT = Path(__file__).resolve().parent.parent
 
-WORKSPACE_DIR = ROOT / "workspace"
+WORKSPACE_DIR = ROOT / WORKSPACE_DIR_NAME
 WORKSPACE_DIR.mkdir(exist_ok=True)
 WORKSPACE = WORKSPACE_DIR.resolve()  # 必须 resolve，后面复查越界要靠它
 
 # 审计日志放在工作区之外：agent 读不到也改不了，日志才可信
-LOG_DIR = ROOT / "logs"
+LOG_DIR = ROOT / LOG_DIR_NAME
 LOG_DIR.mkdir(exist_ok=True)
 AUDIT_LOG = LOG_DIR / "audit.log"
 
@@ -35,14 +46,6 @@ TMP_DIR.mkdir(exist_ok=True)
 WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
 ILLEGAL_CHARS = set('<>:"|?*')  # 反斜杠是路径分隔符，不在此列，后面会先统一掉
 
-MAX_CONTENT = 50_000   # 写入内容长度上限（字符）
-MAX_READ = 20_000      # 单次读取上限（字节）
-MAX_OUTPUT = 2_000     # 命令输出截断长度（字符）
-
-# 命令白名单：逻辑名 -> 可执行文件绝对路径。只放真正需要的，随时可以删
-ALLOWED_EXE: dict[str, str] = {
-    "python": sys.executable,
-}
 
 # 白名单里的 exe 也要禁掉危险选项：python -c 可以执行任意代码字符串
 FORBIDDEN_ARGS = {"-c", "-i"}
@@ -57,15 +60,6 @@ CLEAN_ENV = {
 }
 
 
-# ==================== 权限登记表 ====================
-
-# 工具名 -> 允许的文件操作。默认拒绝：未登记的工具一律没有文件权限。
-# 以后扩展权限（覆盖、删除、执行……）在这里登记，不要给工具开后门。
-FILE_PERMISSIONS = {
-    "read_notes": {"read"},
-    "list_files": {"read"},
-    "save_note": {"write"},
-}
 
 
 def require_permission(tool_name: str, op: str) -> None:
@@ -181,7 +175,7 @@ def list_files() -> str:
 
 # ==================== 第 3 层：进程执行 ====================
 
-def run_cmd(exe_key: str, args: list[str], timeout: int = 15) -> str:
+def run_cmd(exe_key: str, args: list[str], timeout: int = RUN_CMD_TIMEOUT) -> str:
     """在白名单内执行一条命令，返回 exit code + 截断后的输出。
 
     安全要点：shell=False、参数列表传入、强制超时、环境清洗、输出截断。

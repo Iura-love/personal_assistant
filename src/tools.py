@@ -17,8 +17,7 @@ from zoneinfo import ZoneInfo
 from langchain_core.tools import tool
 
 import sandbox
-
-MAX_OUTPUT = 4000  # 读取结果返回给模型的长度上限（字符）
+from config import READ_MAX_OUTPUT, WEATHER_TIMEOUT, WEATHER_URL
 
 
 # ==================== 天气 ====================
@@ -26,10 +25,10 @@ MAX_OUTPUT = 4000  # 读取结果返回给模型的长度上限（字符）
 @tool
 def get_weather(city: str) -> str:
     """获取指定城市的实时天气。city 参数传入城市名，如北京，重庆市万州区，上海等"""
-    url = "https://wttr.in/" + quote(city) + "?format=4"
+    url = WEATHER_URL.format(city=quote(city))
     req = Request(url, headers={"User-Agent": "curl/8.5.0"})
     try:
-        with urlopen(req, timeout=10) as resp:
+        with urlopen(req, timeout=WEATHER_TIMEOUT) as resp:
             return resp.read().decode("utf-8").strip()
     except Exception as e:
         return f"天气查询失败：{e}"
@@ -65,7 +64,6 @@ def save_note(name: str, content: str) -> str:
 
     name 传工作区内的相对文件名，例如：notes/备忘.md、report.md、docs/方案.md。
     文件不存在会自动创建，多级目录也会自动建。content 用 Markdown 写。
-    需要跨对话记住的信息（偏好、约定、待办）统一记到 notes/notes.md。
     """
     sandbox.require_permission("save_note", "write")
     try:
@@ -81,9 +79,9 @@ def save_note(name: str, content: str) -> str:
 def _cap(text: str) -> str:
     """结果封顶：太长的内容会淹没模型上下文，只留开头+截断说明。"""
     text = text.strip()
-    if len(text) <= MAX_OUTPUT:
+    if len(text) <= READ_MAX_OUTPUT:
         return text
-    return text[:MAX_OUTPUT] + f"\n……（内容过长已截断，全文 {len(text)} 字符）"
+    return text[:READ_MAX_OUTPUT] + f"\n……（内容过长已截断，全文 {len(text)} 字符）"
 
 
 def _decode(raw: bytes) -> str:
