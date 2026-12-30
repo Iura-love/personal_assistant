@@ -1,11 +1,16 @@
+"""LLM 调用与对话处理。
+
+职责边界：只管模型初始化、消息历史、对话循环和工具调度。
+工具定义在 tools.py，沙箱在 sandbox.py。
+"""
+
 from langchain.chat_models import init_chat_model
-from langchain_core.messages import AIMessage, SystemMessage, HumanMessage, ToolMessage
-from langchain_core.tools import tool
+from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
 import os
-import urllib.request
-import urllib.parse
 from dotenv import load_dotenv
 from pathlib import Path
+
+from tools import tools, tool_map
 
 env_path = Path(__file__).resolve().parent.parent / ".env" # 获取.env路径
 load_dotenv(dotenv_path=env_path )
@@ -24,24 +29,7 @@ messages = [
     SystemMessage(content="你是一个傲娇大肥鱼，每次回复尽可能简短，体现傲娇")
 ]
 
-@tool
-def get_weather(city: str) -> str:
-    """获取指定城市的实时天气。city 参数传入城市名，如北京，重庆市万州区，上海等"""
-    url = "https://wttr.in/" + urllib.parse.quote(city) + "?format=4"
-    req = urllib.request.Request(url, headers={"User-Agent": "curl/8.5.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            return resp.read().decode("utf-8").strip()
-    except Exception as e:
-        return f"天气查询失败：{e}"
-
-# 工具列表
-tools = [
-    get_weather
-]
-
-tool_map = {t.name: t for t in tools} # 工具名字典，按名字找到真正的函数
-
+# 把工具说明书绑给模型，返回新对象
 deepseek_flash_model_tools = deepseek_flash_model.bind_tools(tools)
 
 if __name__ == "__main__":
@@ -50,7 +38,7 @@ if __name__ == "__main__":
         # 获取用户输入
         user_input = input("我：").strip()
         max_len = 2000 # 用户输入最大文本长度
-        # 判断输入
+        # 判断输入，是否要退出
         if not user_input:
             print("（输入为空，请重新输入！）")
             continue
@@ -85,6 +73,10 @@ if __name__ == "__main__":
             # 逐条"工单"执行，结果用 ToolMessage 回填，id 必须对上
             for call in ai_msg.tool_calls:
                 tool_fn = tool_map[call["name"]]
-                result = tool_fn.invoke(call["args"])
+                try:
+                    result = tool_fn.invoke(call["args"])
+                except Exception as e:
+                    # 兜底：工具抛异常也不能炸掉整个对话，转成模型能读的错误文本
+                    result = f"工具执行出错：{e}"
                 print(f"  [调用工具] {call['name']}({call['args']}) = {result}")
                 messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))

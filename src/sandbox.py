@@ -57,6 +57,24 @@ CLEAN_ENV = {
 }
 
 
+# ==================== 权限登记表 ====================
+
+# 工具名 -> 允许的文件操作。默认拒绝：未登记的工具一律没有文件权限。
+# 以后扩展权限（覆盖、删除、执行……）在这里登记，不要给工具开后门。
+FILE_PERMISSIONS = {
+    "read_notes": {"read"},
+    "save_note": {"write"},
+}
+
+
+def require_permission(tool_name: str, op: str) -> None:
+    """检查工具是否被授予某项文件操作权限，未授予则拒绝（fail-closed）。"""
+    allowed = FILE_PERMISSIONS.get(tool_name, set())
+    if op not in allowed:
+        audit("permission", f"{tool_name} 请求 {op}", "拒绝")
+        raise PermissionError(f"工具「{tool_name}」未被授予 {op} 权限")
+
+
 # ==================== 审计 ====================
 
 def audit(action: str, detail: str, result: str = "ok") -> None:
