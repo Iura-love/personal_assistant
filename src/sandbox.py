@@ -63,6 +63,7 @@ CLEAN_ENV = {
 # 以后扩展权限（覆盖、删除、执行……）在这里登记，不要给工具开后门。
 FILE_PERMISSIONS = {
     "read_notes": {"read"},
+    "list_files": {"read"},
     "save_note": {"write"},
 }
 
@@ -162,7 +163,7 @@ def append_text(name: str, content: str) -> str:
 
 
 def list_files() -> str:
-    """列出工作区内的文件清单。"""
+    """列出工作区内的文件清单（递归），返回"路径 + 大小"的纯文本。"""
     lines = []
     for item in sorted(WORKSPACE.rglob("*")):
         if not item.is_file() or ".tmp" in item.parts:
@@ -170,7 +171,12 @@ def list_files() -> str:
         rel = item.relative_to(WORKSPACE)
         lines.append(f"{rel}  ({item.stat().st_size} B)")
     audit("list_files", f"{len(lines)} 个文件")
-    return "\n".join(lines) if lines else "(工作区为空)"
+    if not lines:
+        return "(工作区为空)"
+    shown = lines[:100]
+    if len(lines) > 100:
+        shown.append(f"……（共 {len(lines)} 个文件，只显示前 100 个）")
+    return f"[工作区 | {len(lines)} 个文件]\n" + "\n".join(shown)
 
 
 # ==================== 第 3 层：进程执行 ====================
