@@ -1,6 +1,7 @@
 """主入口（控制台）：个人全能助手。
 
-整合四块：模型（llm）+ 工具（tools/sandbox）+ 记忆（memory/database）+ prompt 拼装（prompts）。
+职责：会话管理、记忆粘合、控制台交互。
+编排（路由/计划/反思）在 graph.py，工具在 tools.py，prompt 拼装在 prompts.py。
 运行：python src/agent.py
 （main.py 留给后续 web 端可视化，cli 暂不做）
 """
@@ -13,49 +14,18 @@ _ROOT = str(Path(__file__).resolve().parent.parent)
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import SystemMessage
 
 import prompts
 from config import MAX_INPUT_LEN
-from llm import deepseek_flash_model
+from graph import run_turn
 from memory import Memory
 from tools import tool_manager
-
-
-
-def chat_turn(model, messages: list, user_input: str) -> str:
-    """跑一轮对话（含工具循环），流式打印，返回最终回复文本。"""
-    reply_parts = []  # 模型开口说的文字（可能先说一句再开工单，最终答复也在这里）
-    while True:
-        ai_msg = None
-        printed = False
-        for chunk in model.stream(messages):
-            if chunk.content:
-                if not printed:
-                    print("助手：", end="", flush=True)
-                    printed = True
-                print(chunk.content, end="", flush=True)
-                reply_parts.append(chunk.content)
-            # 用 + 累加碎片，工具调用的参数 JSON 会被自动合并解析
-            ai_msg = chunk if ai_msg is None else ai_msg + chunk
-        print("")
-        messages.append(ai_msg)
-
-        if not ai_msg.tool_calls:
-            break
-
-        for call in ai_msg.tool_calls:
-            result = tool_manager.dispatch(call)  # 调度中心负责找工具、执行、错误兜底
-            print(f"  [调用工具] {call['name']}({call['args']}) = {result}")
-            messages.append(ToolMessage(content=result, tool_call_id=call["id"]))
-
-    return "".join(reply_parts).strip()
 
 
 def main() -> None:
     mem = Memory()
     sid = mem.start_session()
-    model = tool_manager.bind(deepseek_flash_model)
     messages: list = []
 
     print(f"个人全能助手已启动（会话 {sid}，输入 exit 退出）")
@@ -85,10 +55,11 @@ def main() -> None:
                 messages[0] = SystemMessage(content=system_text)
             else:
                 messages.insert(0, SystemMessage(content=system_text))
-            messages.append(HumanMessage(content=user_input))
 
-            # --- 对话 + 工具循环 ---
-            reply = chat_turn(model, messages, user_input)
+            # --- 编排执行：一次图执行 = 一轮（路由 / ReAct / 计划+反思） ---
+            result = run_turn(user_input, messages)
+            messages = result["messages"]
+            reply = result["reply"]
 
             # --- 记忆：回复落 L0，轮末按阈值抽取 L1 ---
             if reply:

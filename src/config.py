@@ -77,3 +77,19 @@ FILE_PERMISSIONS = {
     "list_files": {"read"},
     "save_note": {"write"},
 }
+
+
+# ==================== 编排（graph.py 使用） ====================
+
+# 路由兜底档：路由判断输出非法时使用的默认路线（direct / react / plan）
+ROUTE_DEFAULT = "react"
+# ReAct 工具循环的最大模型调用轮数：到顶还没答案视为失败（防失控）
+MAX_REACT_ROUNDS = 8
+# 计划最多拆几步
+MAX_PLAN_STEPS = 5
+# 单步失败后的反思重试上限（超过就放弃该步）
+MAX_REFLECTION_ATTEMPTS = 2
+# 执行计划前是否要人工确认（控制台输入 y/N；测试可关）
+PLAN_REQUIRE_CONFIRM = True
+# 图执行的递归上限（langgraph 的兜底保险丝）
+GRAPH_RECURSION_LIMIT = 60

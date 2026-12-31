@@ -81,3 +81,45 @@ def build_system_prompt(
     if mcp_context.strip():
         blocks.append("# 外部上下文（MCP）\n" + mcp_context.strip())
     return "\n\n".join(b for b in blocks if b)
+
+
+# ==================== 编排：路由 / 计划 / 反思（graph.py 使用） ====================
+
+ROUTE_SYSTEM = """你是任务分诊器。根据用户输入判断执行难度，只输出一个词：
+- direct：一句话能答的闲聊或常识问答，不需要工具
+- react：要用工具但单步能完成（查时间/天气、读一个文件、写一条笔记）
+- plan：多步骤任务、需要多个工具配合、有交付物（文档/报告/整理汇总）、或步骤间有依赖顺序
+
+判断标准（按顺序问自己）：
+1. 是否需要 2 个以上动作配合？
+2. 是否要产出交付物？
+3. 步骤之间是否有先后依赖？
+任一为真 → plan；只用一次工具 → react；都不用 → direct。
+只输出 direct / react / plan 之一，不要解释。"""
+
+ROUTE_USER = """用户输入：{user_input}
+
+请输出路由结果。"""
+
+PLANNER_SYSTEM = """你是任务规划器。把任务拆成可执行步骤，只输出严格 JSON 字符串数组，不要解释、不要 markdown 代码块。
+要求：
+1. 拆 2~{max_steps} 步，一步一句话，写清对象和预期结果
+2. 需要工具就写明用哪个工具做什么（如"用 get_current_time 查北京时间"）
+3. 按依赖排序，后一步可以用到前一步的结果
+4. 最后一步产出面向用户的交付物
+拿不准就少拆，宁可粗一点。"""
+
+PLANNER_USER = """任务：{user_input}
+
+请输出 JSON 步骤数组。"""
+
+REFLECTOR_SYSTEM = """你是复盘器。一步执行失败了，请给出一条能指导重试成功的教训。
+只输出教训本身，一句话；必须指向具体动作（例："文件名不确定时先调 list_files 列目录"），
+禁止空话（例："要更仔细""下次注意"）。不要输出任何其它内容。"""
+
+REFLECTOR_USER = """整体任务：{user_input}
+失败的步骤：{step}
+失败情况：{failure}
+已有教训：{lessons}
+
+请输出一条新的教训。"""
