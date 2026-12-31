@@ -19,17 +19,8 @@ import prompts
 from config import MAX_INPUT_LEN
 from llm import deepseek_flash_model
 from memory import Memory
-from tools import tool_map, tools
+from tools import tool_manager
 
-
-
-def render_tool_docs() -> str:
-    """把工具清单渲染成文本，拼进系统提示的「可用工具」块。"""
-    lines = []
-    for t in tools:
-        desc = (t.description or "").strip().splitlines()[0] if t.description else ""
-        lines.append(f"- {t.name}：{desc}")
-    return "\n".join(lines)
 
 
 def chat_turn(model, messages: list, user_input: str) -> str:
@@ -54,16 +45,9 @@ def chat_turn(model, messages: list, user_input: str) -> str:
             break
 
         for call in ai_msg.tool_calls:
-            tool_fn = tool_map.get(call["name"])
-            if tool_fn is None:
-                result = f"未知工具：{call['name']}"
-            else:
-                try:
-                    result = tool_fn.invoke(call["args"])
-                except Exception as e:
-                    result = f"工具执行出错：{e}"
+            result = tool_manager.dispatch(call)  # 调度中心负责找工具、执行、错误兜底
             print(f"  [调用工具] {call['name']}({call['args']}) = {result}")
-            messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))
+            messages.append(ToolMessage(content=result, tool_call_id=call["id"]))
 
     return "".join(reply_parts).strip()
 
@@ -71,7 +55,7 @@ def chat_turn(model, messages: list, user_input: str) -> str:
 def main() -> None:
     mem = Memory()
     sid = mem.start_session()
-    model = deepseek_flash_model.bind_tools(tools)
+    model = tool_manager.bind(deepseek_flash_model)
     messages: list = []
 
     print(f"个人全能助手已启动（会话 {sid}，输入 exit 退出）")
@@ -94,7 +78,7 @@ def main() -> None:
             mem.add_message(sid, "user", user_input)
             system_text = prompts.build_system_prompt(
                 memory_context=mem.build_context(user_input),
-                tool_docs=render_tool_docs(),
+                tool_docs=tool_manager.render_docs(),
             )
             # 每轮刷新系统提示：记忆按 query 召回，内容会变
             if messages and isinstance(messages[0], SystemMessage):
